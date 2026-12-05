@@ -46,7 +46,7 @@ import okhttp3.logging.HttpLoggingInterceptor
 import dev.codcow.kasirku.BuildConfig
 
 
-const val BASE_URL = "https://kasirku-app.my.id/"
+const val BASE_URL = "https://ecashier-multi-api-21c725c8fbac.herokuapp.com/"
 val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "app_preferences")
 
 @InstallIn(SingletonComponent::class)
