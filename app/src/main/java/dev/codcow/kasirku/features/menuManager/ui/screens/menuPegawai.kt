@@ -69,7 +69,7 @@ fun MenuPegawai(
     loginViewModel: LoginViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
-    val isAdmin = remember { loginViewModel.getUserRole(context) == "admin" }
+    val isAdmin = remember { loginViewModel.getUserRole(context) in setOf("admin", "owner") }
     var showPay by remember { mutableStateOf(false) }
     val menuItems by viewModel.menuItems.collectAsState()
     val categories by viewModel.categories.collectAsState()

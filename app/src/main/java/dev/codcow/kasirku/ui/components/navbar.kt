@@ -111,7 +111,7 @@ private val rekapTab = NavTab(Screen.Rekap.route, R.string.nav_recap, NavIcons.r
 private fun navTabs(): List<NavTab> {
     val context = LocalContext.current
     val isAdmin = remember {
-        context.getSharedPreferences("user_prefs", Context.MODE_PRIVATE).getString("user_role", null) == "admin"
+        context.getSharedPreferences("user_prefs", Context.MODE_PRIVATE).getString("user_role", null) in setOf("admin", "owner")
     }
     return if (isAdmin) listOf(homeTab, cashierTab, transaksiTab, rekapTab) else listOf(cashierTab, transaksiTab, rekapTab)
 }

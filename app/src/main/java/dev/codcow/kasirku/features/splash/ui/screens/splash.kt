@@ -76,7 +76,7 @@ fun Splash(navController: NavController, viewModel: LoginViewModel, context: Con
         }
         val destination = if (viewModel.hasValidToken(context)) {
             // Pemilik ke Beranda, pegawai langsung ke Kasir
-            if (viewModel.getUserRole(context) == "admin") "home" else "menu"
+            if (viewModel.getUserRole(context) in setOf("admin", "owner")) "home" else "menu"
         } else "login"
         navController.navigate(destination) {
             popUpTo("splash") { inclusive = true } // Hapus splash screen dari back stack
