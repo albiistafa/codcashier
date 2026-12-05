@@ -2,6 +2,7 @@ package dev.codcow.kasirku.core.data.di
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
@@ -10,6 +11,8 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dev.codcow.kasirku.core.data.remote.BaseUrlFailoverInterceptor
+import dev.codcow.kasirku.core.data.remote.BaseUrlManager
 import dev.codcow.kasirku.core.data.remote.DepositApiService
 import dev.codcow.kasirku.core.data.remote.KategoriApiService
 import dev.codcow.kasirku.core.data.remote.LoginApiService
@@ -49,6 +52,7 @@ import dev.codcow.kasirku.BuildConfig
 
 
 const val BASE_URL = "https://kasirku-app.my.id/"
+const val FALLBACK_BASE_URL = "https://ecashier-multi-api-21c725c8fbac.herokuapp.com/"
 val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "app_preferences")
 
 @InstallIn(SingletonComponent::class)
@@ -89,7 +93,28 @@ object DataModule {
 
     @Provides
     @Singleton
-    fun provideOkHttpClient(cache: Cache): OkHttpClient {
+    fun provideBaseUrlManager(): BaseUrlManager = BaseUrlManager(
+        primaryUrl = BASE_URL,
+        fallbackUrls = listOf(FALLBACK_BASE_URL)
+    )
+
+    @Provides
+    @Singleton
+    fun provideBaseUrlFailoverInterceptor(
+        baseUrlManager: BaseUrlManager
+    ): BaseUrlFailoverInterceptor = BaseUrlFailoverInterceptor(
+        baseUrlManager = baseUrlManager,
+        onFailover = { from, to, reason ->
+            Log.w("BaseUrlFailover", "Switching base URL from $from to $to ($reason)")
+        }
+    )
+
+    @Provides
+    @Singleton
+    fun provideOkHttpClient(
+        cache: Cache,
+        failoverInterceptor: BaseUrlFailoverInterceptor
+    ): OkHttpClient {
         val loggingInterceptor = HttpLoggingInterceptor().apply {
             // Bodies carry the login password and Bearer token: never log them outside debug builds
             level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
@@ -97,8 +122,9 @@ object DataModule {
 
         return OkHttpClient.Builder()
             .cache(cache)
+            .addInterceptor(failoverInterceptor)
             .addInterceptor(loggingInterceptor)
-            .connectTimeout(60, TimeUnit.SECONDS)
+            .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
             .writeTimeout(60, TimeUnit.SECONDS)
             .build()
